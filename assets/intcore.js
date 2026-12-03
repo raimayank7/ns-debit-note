@@ -21,7 +21,10 @@
   'use strict';
   var Tpl = G.NSTpl || (typeof require === 'function' ? require('./tplcore.js') : null);
   var Rem = G.NSRemind || (typeof require === 'function' ? require('./remcore.js') : null);
-  var BANK_RATE = 5.75, BANK_RATE_SEEN = '28 Nov 2026', BANK_RATE_SRC = 'https://www.rbi.org.in/ (Current Rates: Bank Rate)';
+  var Rbi = G.NSRbi || (typeof require === 'function' ? require('./rbirates.js') : null);
+  /* the bank rate comes from rbirates.js (one file for every tool); 5.75 only if that file is missing */
+  var BANK_RATE = Rbi && Rbi.bankOn() != null ? Rbi.bankOn() : 5.75, BANK_RATE_SEEN = Rbi ? fmtSeen(Rbi.SEEN) : '28 Nov 2026', BANK_RATE_SRC = 'https://www.rbi.org.in/ (Current Rates: Bank Rate)';
+  function fmtSeen(d) { var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return +d.slice(8, 10) + ' ' + m[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4); }
   function t(s) { return String(s == null ? '' : s).trim(); }
   function key(s) { return t(s).toLowerCase().replace(/[^a-z0-9ऀ-෿]+/g, ' ').trim(); }
   function r2(n) { return Math.round((+n + Number.EPSILON) * 100) / 100; }
