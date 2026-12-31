@@ -51,7 +51,7 @@
     { k: 'due', h: 'Due date', a: ['due on', 'due dt', 'due by', 'payment due'] },
     { k: 'cdays', h: 'Credit days', a: ['credit period', 'credit period days', 'payment terms days', 'terms days', 'cr days'] }
   ];
-  var TOTAL = /^(grand\s*)?(sub[\s-]*)?total\b|^closing\s*balance|^(to|by|cr|dr)?\s*closing balance|^carried over|^c\/o$|^b\/f$|^brought forward/i;
+  var TOTAL = /^(grand\s*)?(sub[\s-]*)?total\b|^closing\s*balance|^(to|by|cr|dr)?\s*closing balance|^carried over|^c\/o$/i;
   var OPEN = /opening\s*balance|^b\/?f$|balance b\/?f|brought forward/i;
   var HEADPARTY = /^\s*(ledger|account|party|a\/c|customer|supplier)\s*(name)?\s*[:\-]\s*(.+)$/i;
 
@@ -85,7 +85,9 @@
       var party = hasParty ? (t(o.party) || cur) : cur;
       if (hasParty && t(o.party)) cur = party;
       var words = [o.part, o.vtype, first].map(t).join(' ');
-      if (TOTAL.test(t(o.part)) || TOTAL.test(first) || TOTAL.test(t(o.party))) { skipped.push({ row: o._r, why: 'total or closing line' }); continue; }
+      var tl = [o.part, first, o.party].map(t).filter(function (x) { return TOTAL.test(x); });
+      /* a dated entry of a party such as "Total Gas Agency" is not a total line */
+      if (tl.length && (!Tpl.date(o.date) || tl.some(function (x) { return /closing|carried|^c\/o$|^(grand\s*)?(sub[\s-]*)?total\s*:?$/i.test(x); }))) { skipped.push({ row: o._r, why: 'total or closing line' }); continue; }
       var dr = Math.abs(Tpl.amt(o.dr).v), cr = Math.abs(Tpl.amt(o.cr).v);
       if (!(dr > 0) && !(cr > 0)) { if (!/\d/.test(o.dr + o.cr)) { if (!o.date) { var hp3 = cells.length === 1 ? cells[0] : ''; if (hp3 && !hasParty && !TOTAL.test(hp3)) cur = hp3.replace(HEADPARTY, '$3'); } continue; } skipped.push({ row: o._r, why: 'amount is zero' }); continue; }
       var isOpen = OPEN.test(words), d = Tpl.date(o.date);

@@ -27,7 +27,7 @@
     { k: 'days', h: 'Overdue days', a: ['overdue by days', 'overdue by', 'overdue', 'days', 'age', 'age days', 'ageing', 'aging', 'days overdue', 'no of days', 'overdue days', 'pending days', 'due days', 'days pending'] },
     { k: 'email', h: 'Email', a: ['e-mail', 'email id', 'mail'] }
   ];
-  var COLS = COLS0, TOTAL = /^(grand\s*)?(sub[\s-]*)?total\b|^carried over|^c\/o$/i;
+  var COLS = COLS0, TOTAL = /^(grand\s*)?(sub[\s-]*)?totals?(?=\s*$|\s*[:(\-–]|\s+(amount|due|outstanding|balance|of|for)\b)|^carried over|^c\/o$/i;
 
   function days(a, b) { var x = Date.parse(a + 'T00:00:00Z'), y = Date.parse(b + 'T00:00:00Z'); return isFinite(x) && isFinite(y) ? Math.round((y - x) / 864e5) : null; }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -52,6 +52,11 @@
       var L2 = Tpl.matchCols(rows.slice(0, 40), COLS.map(function (c) { return c.k === 'party' ? { k: 'party', h: 'Party name', a: c.a } : c.k === 'amt' ? Object.assign({ need: 1 }, c) : c; }));
       if (L2 && ('amt' in L2.map || 'dr' in L2.map) && ('bill' in L2.map || 'date' in L2.map)) { L = L2; noParty = true; }
       else return { err: 'No column with the party name and the amount due was found in the first 40 rows. Choose the columns below.', rows: rows };
+    }
+    /* a bare Amount column is the bill's full amount when the sheet also has a pending / balance column */
+    if (!L.remembered && Tpl.hk((L.heads || [])[L.map.amt]) === Tpl.hk('amount')) {
+      var PEND = ['pending amount', 'pending', 'outstanding', 'outstanding amount', 'balance', 'balance amount', 'closing balance', 'net balance', 'pending amt', 'bal amount', 'bal amt', 'os amount', 'amount pending', 'total due', 'pending bill amount'].map(Tpl.hk);
+      for (var pc = 0; pc < L.heads.length; pc++) if (PEND.indexOf(Tpl.hk(L.heads[pc])) >= 0) { L.map.amt = pc; break; }
     }
     if (!('amt' in L.map) && !('dr' in L.map) && !('cr' in L.map)) return { err: 'No column with the amount due was found. Choose the columns below.', rows: rows, map: L.map, row: L.row };
     var single = '';
